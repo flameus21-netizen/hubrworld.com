@@ -1,0 +1,226 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol";
+}
+
+:root {
+  /* Blue Palette */
+  --blue-50: #eff6ff;
+  --blue-100: #dbeafe;
+  --blue-200: #bfdbfe;
+  --blue-300: #93c5fd;
+  --blue-400: #60a5fa;
+  --blue-500: #3b82f6;
+  --blue-600: #2563eb;
+  --blue-700: #1d4ed8;
+  --blue-800: #1e40af;
+  --blue-900: #1e3a8a;
+
+  /* Pink Palette */
+  --pink-50: #fdf2f8;
+  --pink-100: #fce7f3;
+  --pink-200: #fbcfe8;
+  --pink-300: #f9a8d4;
+  --pink-400: #f472b6;
+  --pink-500: #ec4899;
+  --pink-600: #db2777;
+  --pink-700: #be185d;
+  --pink-800: #9d174d;
+  --pink-900: #831843;
+
+  /* Semantic Colors */
+  --bg-color: #f8fafc;
+  --surface-color: #ffffff;
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --border-color: #e2e8f0;
+  --nav-bg: rgba(255, 255, 255, 0.85);
+}
+
+.dark {
+  --bg-color: #020617;
+  --surface-color: #0f172a;
+  --text-primary: #f8fafc;
+  --text-secondary: #94a3b8;
+  --border-color: #1e293b;
+  --nav-bg: rgba(2, 6, 23, 0.85);
+}
+
+@layer base {
+  body {
+    background-color: var(--bg-color) !important;
+    color: var(--text-primary) !important;
+    font-family: -apple-system, BlinkMacSystemFont, "Inter", sans-serif !important;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    line-height: 1.5;
+    letter-spacing: -0.01em;
+    background-image: none !important;
+    transition: background-color 0.3s ease, color 0.3s ease;
+  }
+
+  /* Typography - Clean and Legible */
+  h1, h2, h3, h4, h5, h6 {
+    color: var(--text-primary);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+
+  /* Remove aggressive !important from headings so utility classes can work */
+  h1 { font-size: 48px; line-height: 1.1; }
+  h2 { font-size: 40px; line-height: 1.15; }
+  h3 { font-size: 24px; line-height: 1.2; font-weight: 600; }
+}
+
+@layer utilities {
+  /* Cards and Panels */
+  .bg-white, .bg-slate-50, .bg-slate-100, .bg-slate-800, .bg-slate-900, .bg-white\/80, .dark\:bg-slate-900\/80, section > div > div {
+    background-color: var(--surface-color) !important;
+    border: 1px solid var(--border-color) !important;
+    border-radius: 20px !important;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03) !important;
+    color: var(--text-primary);
+    transition: transform 0.3s ease, box-shadow 0.3s ease !important;
+    overflow: hidden;
+  }
+
+  .dark .bg-white, .dark .bg-slate-50, .dark .bg-slate-100, .dark .bg-slate-800, .dark .bg-slate-900, .dark .bg-white\/80, .dark .dark\:bg-slate-900\/80, .dark section > div > div {
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2) !important;
+  }
+
+  /* Interactive Cards Hover */
+  section > div > div:hover {
+    transform: translateY(-2px) !important;
+    box-shadow: 0 12px 30px rgba(59, 130, 246, 0.08) !important; /* Blue tinted shadow */
+    border-color: rgba(59, 130, 246, 0.2) !important;
+  }
+  
+  .dark section > div > div:hover {
+    box-shadow: 0 12px 30px rgba(236, 72, 153, 0.08) !important; /* Pink tinted shadow */
+    border-color: rgba(236, 72, 153, 0.2) !important;
+  }
+
+  /* Primary Button (Solid Blue) */
+  .btn-primary {
+    background-color: var(--brand-blue) !important;
+    color: #FFFFFF !important;
+    border: none !important;
+    border-radius: 999px !important;
+    font-size: 16px !important;
+    font-weight: 600 !important;
+    padding: 12px 24px !important;
+    box-shadow: 0 4px 14px rgba(59, 130, 246, 0.25) !important;
+    transition: all 0.3s ease !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    -webkit-text-fill-color: #FFFFFF !important;
+  }
+
+  .btn-primary:hover {
+    background-color: var(--brand-blue-dark) !important;
+    box-shadow: 0 6px 20px rgba(59, 130, 246, 0.4) !important;
+    transform: translateY(-1px) !important;
+  }
+
+  /* Secondary Button (Outline) */
+  .btn-outline {
+    background-color: transparent !important;
+    color: var(--text-primary) !important;
+    border: 1px solid var(--border-color) !important;
+    border-radius: 999px !important;
+    font-size: 16px !important;
+    font-weight: 500 !important;
+    padding: 12px 24px !important;
+    transition: all 0.3s ease !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    -webkit-text-fill-color: var(--text-primary) !important;
+  }
+
+  .btn-outline:hover {
+    border-color: var(--brand-blue) !important;
+    color: var(--brand-blue) !important;
+    background-color: var(--brand-blue-light) !important;
+    -webkit-text-fill-color: var(--brand-blue) !important;
+  }
+
+  .dark .btn-outline:hover {
+    border-color: var(--brand-pink) !important;
+    color: var(--brand-pink) !important;
+    background-color: rgba(236, 72, 153, 0.1) !important;
+    -webkit-text-fill-color: var(--brand-pink) !important;
+  }
+
+  /* Text Colors */
+  p, span, div, label {
+    /* Removed aggressive !important to allow Tailwind text utilities to work */
+  }
+  
+  /* Secondary Text */
+  .text-slate-500, .text-slate-600, .text-slate-400 {
+    color: var(--text-secondary) !important;
+  }
+
+  /* Inputs */
+  input, textarea, select {
+    background-color: var(--surface-color) !important;
+    border: 1px solid var(--border-color) !important;
+    color: var(--text-primary) !important;
+    border-radius: 12px !important;
+    padding: 12px 16px !important;
+    font-size: 16px !important;
+    font-weight: 400 !important;
+    transition: all 0.2s ease !important;
+  }
+  
+  input:focus, textarea:focus, select:focus {
+    outline: none !important;
+    border-color: var(--brand-blue) !important;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15) !important;
+  }
+  
+  .dark input:focus, .dark textarea:focus, .dark select:focus {
+    border-color: var(--brand-pink) !important;
+    box-shadow: 0 0 0 3px rgba(236, 72, 153, 0.15) !important;
+  }
+  
+  /* Header Glassmorphism */
+  header {
+    background-color: var(--nav-bg) !important;
+    backdrop-filter: blur(16px) saturate(180%) !important;
+    -webkit-backdrop-filter: blur(16px) saturate(180%) !important;
+    border-bottom: 1px solid var(--border-color) !important;
+  }
+
+  /* Icons */
+  svg {
+    /* Allow icons to inherit colors naturally */
+  }
+
+  /* Badges / Tags - Blue/Pink tinted */
+  .bg-blue-50, .bg-blue-100, .bg-slate-100 {
+    background-color: var(--brand-blue-light) !important;
+    color: var(--brand-blue-dark) !important;
+    border: 1px solid var(--brand-blue-soft) !important;
+    border-radius: 999px !important;
+    font-weight: 600 !important;
+    font-size: 12px !important;
+    padding: 4px 12px !important;
+  }
+
+  .dark .bg-indigo-50, .dark .bg-indigo-100, .dark .bg-slate-100 {
+    background-color: rgba(236, 72, 153, 0.15) !important;
+    color: #F472B6 !important;
+    border: 1px solid rgba(236, 72, 153, 0.3) !important;
+  }
+  
+  /* Charts/Lines */
+  hr, .border-slate-200, .border-slate-800 {
+    border-color: var(--border-color) !important;
+    border-width: 1px !important;
+  }
+}

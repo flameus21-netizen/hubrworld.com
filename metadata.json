@@ -1,0 +1,5 @@
+{
+  "name": "Hubr Super Agent",
+  "description": "A fully automated platform with Super Agent support for creator management, global payments, and Notion sync.",
+  "requestFramePermissions": ["microphone"]
+}

@@ -1,0 +1,252 @@
+{
+  "_comment": "Make.com 자동화 시나리오 블루프린트 — 가져오기: make.com → Create Scenario → Import Blueprint",
+  "_version": "2.0",
+  "_description": "CreatorHub 결제→이메일→Notion→AI응답 완전 자동화",
+
+  "scenarios": [
+
+    {
+      "name": "💳 결제 완료 파이프라인",
+      "description": "포트원/PayPal Webhook 수신 → 이메일 → Notion → 슬랙",
+      "trigger": {
+        "type": "Webhook",
+        "name": "포트원 결제 완료",
+        "url_suffix": "portone-payment",
+        "filter": "body.type == 'Transaction.Paid'"
+      },
+      "modules": [
+        {
+          "step": 1,
+          "module": "HTTP > Make a request",
+          "name": "결제 검증 API 호출",
+          "config": {
+            "url": "{{APP_URL}}/api/payment/verify",
+            "method": "POST",
+            "headers": { "Content-Type": "application/json" },
+            "body": {
+              "payment_id": "{{1.body.data.paymentId}}",
+              "order_id":   "{{1.body.data.merchantPaymentId}}"
+            }
+          }
+        },
+        {
+          "step": 2,
+          "module": "Router",
+          "name": "결제 성공 분기",
+          "routes": [
+            { "label": "성공", "filter": "2.success == true" },
+            { "label": "실패", "filter": "2.success == false" }
+          ]
+        },
+        {
+          "step": "2-A",
+          "route": "성공",
+          "module": "Notion > Create a Database Item",
+          "name": "Notion 주문 기록",
+          "config": {
+            "database_id": "{{NOTION_ORDERS_DB_ID}}",
+            "properties": {
+              "주문 ID":   "{{1.body.data.merchantPaymentId}}",
+              "상품명":    "{{2.metadata.product_title}}",
+              "결제 금액": "{{2.amount_krw}}",
+              "상태":      "결제완료",
+              "주문 일시": "{{now}}"
+            }
+          }
+        },
+        {
+          "step": "2-B",
+          "route": "성공",
+          "module": "Email > Send an Email (Resend)",
+          "name": "구매 완료 이메일",
+          "config": {
+            "to":      "{{2.buyer_email}}",
+            "subject": "✅ 구매 완료: {{2.product_title}}",
+            "html":    "템플릿 사용 (Resend 대시보드에서 설정)"
+          }
+        },
+        {
+          "step": "2-C",
+          "route": "실패",
+          "module": "Slack > Create a Message",
+          "name": "결제 실패 슬랙 알림",
+          "config": {
+            "channel": "#payments",
+            "text":    "❌ 결제 처리 실패: {{1.body.data.merchantPaymentId}}"
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "🤖 AI 고객 문의 자동응답",
+      "description": "고객 문의 이메일 수신 → Claude AI 답변 → 자동 발송 또는 에스컬레이션",
+      "trigger": {
+        "type": "Email > Watch Emails",
+        "name": "고객 문의 이메일",
+        "folder": "Inbox",
+        "filter": "subject contains '[문의]'"
+      },
+      "modules": [
+        {
+          "step": 1,
+          "module": "HTTP > Make a request",
+          "name": "Claude AI 답변 생성",
+          "config": {
+            "url":    "{{APP_URL}}/api/ai-support",
+            "method": "POST",
+            "body": {
+              "creator_id":  "{{CREATOR_ID}}",
+              "buyer_email": "{{1.from}}",
+              "message":     "{{1.text}}"
+            }
+          }
+        },
+        {
+          "step": 2,
+          "module": "Router",
+          "name": "에스컬레이션 분기",
+          "routes": [
+            { "label": "AI 자동 처리", "filter": "2.needs_human == false AND 2.confidence >= 0.8" },
+            { "label": "담당자 필요",  "filter": "2.needs_human == true OR 2.confidence < 0.8" }
+          ]
+        },
+        {
+          "step": "2-A",
+          "route": "AI 자동 처리",
+          "module": "Email > Send an Email",
+          "name": "AI 답변 자동 발송",
+          "config": {
+            "to":      "{{1.from}}",
+            "subject": "Re: {{1.subject}}",
+            "text":    "{{2.reply}}\n\n---\n이 답변은 AI가 자동 생성했습니다."
+          }
+        },
+        {
+          "step": "2-B",
+          "route": "담당자 필요",
+          "module": "Slack > Create a Message",
+          "name": "에스컬레이션 슬랙 알림",
+          "config": {
+            "channel": "#support",
+            "text":    "⚠️ 담당자 확인 필요\n*발신자:* {{1.from}}\n*내용:* {{1.text}}\n*AI 신뢰도:* {{2.confidence}}"
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "📦 AI 상품 자동 등록",
+      "description": "Google Sheets에 상품 정보 추가 → Claude가 설명 생성 → DB 자동 저장",
+      "trigger": {
+        "type": "Google Sheets > Watch Rows",
+        "name": "신규 상품 행 감지",
+        "spreadsheet": "CreatorHub 상품 목록",
+        "sheet":       "신규 등록 대기"
+      },
+      "modules": [
+        {
+          "step": 1,
+          "module": "HTTP > Make a request",
+          "name": "AI 상품 설명 생성",
+          "config": {
+            "url":    "{{APP_URL}}/api/ai-support",
+            "method": "POST",
+            "body": {
+              "type":       "generate_product",
+              "creator_id": "{{CREATOR_ID}}",
+              "title":      "{{1.title}}",
+              "price_krw":  "{{1.price}}",
+              "notes":      "{{1.notes}}"
+            }
+          }
+        },
+        {
+          "step": 2,
+          "module": "Supabase > Insert a Row",
+          "name": "상품 DB 저장",
+          "config": {
+            "table":       "products",
+            "title":       "{{trigger.title}}",
+            "description": "{{1.generated.description}}",
+            "price_krw":   "{{trigger.price}}",
+            "is_active":   false
+          }
+        },
+        {
+          "step": 3,
+          "module": "Google Sheets > Update a Row",
+          "name": "시트 상태 업데이트",
+          "config": {
+            "row_number": "{{trigger.row}}",
+            "status":     "생성 완료",
+            "product_id": "{{2.id}}"
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "🚀 자동 배포 파이프라인",
+      "description": "GitHub push → 빌드 → Vercel 배포 → 슬랙 알림",
+      "trigger": {
+        "type":   "GitHub > Watch Events",
+        "name":   "main 브랜치 push",
+        "branch": "main",
+        "event":  "push"
+      },
+      "modules": [
+        {
+          "step": 1,
+          "module": "HTTP > Make a request",
+          "name":   "Vercel 배포 트리거",
+          "config": {
+            "url":    "https://api.vercel.com/v1/deployments",
+            "method": "POST",
+            "headers": { "Authorization": "Bearer {{VERCEL_TOKEN}}" },
+            "body": {
+              "name":    "creator-platform",
+              "gitSource": {
+                "type":   "github",
+                "branch": "{{trigger.ref}}",
+                "sha":    "{{trigger.head_commit.id}}"
+              }
+            }
+          }
+        },
+        {
+          "step": 2,
+          "module": "Tools > Sleep",
+          "name":   "배포 대기",
+          "config": { "delay": 60 }
+        },
+        {
+          "step": 3,
+          "module": "HTTP > Make a request",
+          "name":   "헬스 체크",
+          "config": {
+            "url":    "{{APP_URL}}/api/health",
+            "method": "GET"
+          }
+        },
+        {
+          "step": 4,
+          "module": "Slack > Create a Message",
+          "name":   "배포 완료 알림",
+          "config": {
+            "channel": "#deployments",
+            "text":    "{{3.status == 200 ? '✅' : '❌'}} 배포 완료: {{trigger.head_commit.message}}\nURL: {{APP_URL}}"
+          }
+        }
+      ]
+    }
+
+  ],
+
+  "setup_instructions": {
+    "step1": "make.com → Create Scenario → Import Blueprint → 이 JSON 파일 업로드",
+    "step2": "각 시나리오에서 {{APP_URL}}, {{CREATOR_ID}} 등 변수 채우기",
+    "step3": "Webhook URL을 포트원/PayPal 대시보드에 등록",
+    "step4": "각 시나리오 활성화 (파란 토글 ON)"
+  }
+}
